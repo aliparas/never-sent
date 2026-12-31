@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Everything I typed and never sent</title>
+<!-- Everything I typed and never sent. Made with code by @aliparas122. Type anything, then delete it: the letters fall and stay. Tap to see mine. -->
+</head><body><script type="module">
+import { credit, button, chime, whoosh, words, fonts, onTap, ease, clamp, dotsOf } from './kit/kit.js';
+import { stage, glow, sky } from './kit/stage.js';
+await fonts;
+const DRAFTS = ['I miss you', 'are you eating well?', 'I still have your jacket', 'I was wrong. I am sorry', 'I heard our song today', 'are you awake?', 'do you think of me too?', 'I saw someone who walks like you'], SAID = [['them', 'happy birthday :)'], ['me', 'thank you!'], ['date', 'three months ago']];
+let text = '', job = null, fallen = [], piles = [], rise = -1, sent = -1, reply = -1, next = 0, seen = 0, shake = 0; const F = 'Georgia,serif';
+const to = dotsOf(words(['I miss', 340], ['you', 340]), 1300, 900, 720);
+const box = (W, H) => { const w = Math.min(W * .9, 460), y = rise >= 0 ? H * .60 : H * .60; return { x: (W - w) / 2, y, w, h: 50, fs: Math.min(21, w / 19) }; };
+const drop = (ch, x, y) => { if (ch.trim()) fallen.push({ ch, x, y, vx: (Math.random() - .5) * 70, vy: -30 - Math.random() * 60, a: 0, va: (Math.random() - .5) * 7, rest: false, k: Math.random(), s: 13 + Math.random() * 8 }); };
+function put(ch) { text += ch; chime(8 + text.length % 5, .10, 0, { long: .25 }); }
+function del() { if (!text) return; const b = box(S.W, S.H); S.g.font = `${b.fs}px ${F}`; const x = b.x + 20 + S.g.measureText(text.slice(0, -1)).width; drop(text.at(-1), x + 4, b.y + 30); text = text.slice(0, -1); chime(2 - text.length % 4, .12, 0, { scale: 'minor', long: .4 }); }
+function draft(s = DRAFTS[next++ % DRAFTS.length], sec = 1.5, stay = .7, back = .8) { job = { s, t: S.t, sec, stay, back, n: 0 }; }
+function send(s = 'hey') { job = null; while (text) del(); text = ''; sent = S.t; said = s; chime(9, .5); chime(12, .4, .1); }
+let said = 'hey'; function answer() { reply = S.t; chime(7, .6); chime(10, .5, .12); chime(14, .3, .25); }
+function up() { job = null; while (text) del(); rise = S.t; whoosh(.6, 2.4, 200, 1500); for (let i = 0; i < 10; i++) chime(i, .35, .5 + i * .2); const have = fallen.length; for (let i = have; i < to.length; i++) { const x = Math.random() * S.W, all = DRAFTS.join('').replace(/\s/g, ''); fallen.push({ ch: all[i % all.length], x, y: S.H + 10 + Math.random() * 60, a: Math.random() * 6, va: 0, vx: 0, vy: 0, rest: true, k: Math.random(), s: 13 }); } fallen.forEach((f, i) => { f.x0 = f.x; f.y0 = f.y; f.to = to[i % to.length]; f.a0 = f.a; }); go.textContent = 'Start again'; }
+function again() { text = ''; job = null; fallen = []; piles = Array(80).fill(0); rise = sent = reply = -1; next = 0; S.restart(); go.textContent = 'Let them all rise'; }
+const bubble = (g, x, y, w, t, mine, a, fs) => { g.globalAlpha = a; g.font = `${fs}px ${F}`; const q = g.measureText(t).width + 28, X = mine ? x + w - q : x; g.fillStyle = mine ? '#e9c9a4' : '#39405c'; g.beginPath(); g.roundRect(X, y, q, fs * 2.05, mine ? [16, 16, 3, 16] : [16, 16, 16, 3]); g.fill(); g.fillStyle = mine ? '#2c2430' : '#eef0f8'; g.textAlign = 'left'; g.fillText(t, X + 14, y + fs * 1.36); g.globalAlpha = 1; return q; };
+const S = stage((g, t, dt, W, H) => {
+  if (job) { const a = t - job.t, L = job.s.length; if (a < job.sec) while (job.n < Math.floor(a / job.sec * L)) put(job.s[job.n++]); else if (a < job.sec + job.stay) while (job.n < L) put(job.s[job.n++]); else { const want = Math.ceil(L * (1 - (a - job.sec - job.stay) / job.back)); while (text.length > Math.max(0, want)) del(); if (want <= 0) { job = null; } } }
+  sky(g, W, H, '#1b2036', '#232845', '#2d2a48'); const b = box(W, H), up = rise < 0 ? 0 : ease((t - rise) / 1.6), fs = b.fs; g.textBaseline = 'alphabetic';
+  // the chat
+  g.globalAlpha = 1 - up; g.fillStyle = '#e8c39a'; g.beginPath(); g.arc(b.x + 19, H * .235, 18, 0, 7); g.fill(); g.fillStyle = '#2c2430'; g.font = `19px ${F}`; g.textAlign = 'center'; g.fillText('N', b.x + 19, H * .235 + 6.5); g.textAlign = 'left'; g.fillStyle = '#f1f1f7'; g.font = `19px ${F}`; g.fillText('Noor', b.x + 48, H * .235 - 1); g.fillStyle = '#9aa1bd'; g.font = `13px ${F}`; g.fillText('last seen 2:14 am', b.x + 48, H * .235 + 16);
+  let y = H * .235 + 38; for (const [who, s] of SAID) { if (who === 'date') { g.globalAlpha = 1 - up; g.fillStyle = '#8d93b0'; g.font = `italic 13px ${F}`; g.textAlign = 'center'; g.fillText(s, W / 2, y + 16); y += 28; } else { bubble(g, b.x, y, b.w, s, who === 'me', 1 - up, fs * .86); y += fs * 2.05; } }
+  // the box you type in
+  g.globalAlpha = 1 - up; g.fillStyle = '#141829'; g.strokeStyle = '#59608a'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 25); g.fill(); g.stroke(); g.font = `${fs}px ${F}`; g.textAlign = 'left'; g.fillStyle = text ? '#fff6e6' : '#737a9b'; g.fillText(text || 'Message', b.x + 20, b.y + 31); if (t % 1 < .55 || job) { const w = g.measureText(text).width; g.fillStyle = '#e9c9a4'; g.fillRect(b.x + 21 + w, b.y + 14, 2, 23); } g.fillStyle = text ? '#e9c9a4' : '#4a5078'; g.beginPath(); g.arc(b.x + b.w - 25, b.y + 25, 17, 0, 7); g.fill(); g.fillStyle = '#1b2036'; g.beginPath(); g.moveTo(b.x + b.w - 31, b.y + 17); g.lineTo(b.x + b.w - 16, b.y + 25); g.lineTo(b.x + b.w - 31, b.y + 33); g.lineTo(b.x + b.w - 28, b.y + 25); g.fill();
+  // the letters that were never sent
+  g.textAlign = 'center'; const floor = H - 30, n = piles.length, wide = Math.min(W * .94, 760, H * .72);
+  if (rise >= 0) glow(g, W / 2, H * .27, wide * .7, '#d98a6a', .28 * up);
+  for (const f of fallen) { if (rise >= 0) { const k = ease((t - rise - f.k * 1.6) / 2.2), s = Math.sin(k * Math.PI); f.x = f.x0 + (W / 2 + f.to[0] * wide - f.x0) * k + Math.cos(f.k * 40 + t * 1.5) * 60 * s; f.y = f.y0 + (H * .27 - f.to[1] * wide - f.y0) * k + Math.sin(t * 1.5 + f.k * 30) * 1.2 * k; f.a = f.a0 * (1 - k) + Math.sin(t + f.k * 20) * .15 * k; g.globalAlpha = .45 + .55 * k; g.fillStyle = f.k > .3 ? '#ffe9c8' : '#ffb98e'; g.font = `${f.s + (wide / 47 - f.s) * k}px ${F}`; }
+    else { if (!f.rest) { f.vy += 640 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += f.va * dt; f.x = clamp(f.x, 8, W - 8); const c = Math.min(n - 1, f.x / W * n | 0), lo = [c, Math.max(0, c - 1), Math.min(n - 1, c + 1)].sort((p, q) => piles[p] - piles[q])[0], top = floor - piles[lo]; if (f.y > top) { f.y = top; f.rest = true; f.x += (lo - c) * W / n; piles[lo] += 7.5; if (lo) piles[lo - 1] += 2.4; if (lo < n - 1) piles[lo + 1] += 2.4; } } g.globalAlpha = .92; g.fillStyle = f.k > .5 ? '#ffe3bd' : f.k > .2 ? '#c9cde6' : '#f0a988'; g.font = `${f.s}px ${F}`; }
+    g.save(); g.translate(f.x, f.y); g.rotate(f.a); g.fillText(f.ch, 0, 4); g.restore(); }
+  // and what was sent instead
+  if (sent >= 0) { const Y = H * .52, k = ease((t - sent) / .4); bubble(g, b.x, Y + 14 * (1 - k), b.w, said, true, k, 19); if (t - sent > .8) { g.fillStyle = '#a7adca'; g.font = `12px ${F}`; g.textAlign = 'right'; g.fillText(reply >= 0 ? 'read' : 'delivered', b.x + b.w - 4, Y + 55); }
+    if (t - sent > 1.5 && (reply < 0 || t < reply)) { g.fillStyle = '#39405c'; g.beginPath(); g.roundRect(b.x, Y + 66, 62, 34, 16); g.fill(); for (let i = 0; i < 3; i++) { g.globalAlpha = .4 + .6 * Math.max(0, Math.sin(t * 6 - i * .8)); g.fillStyle = '#eef0f8'; g.beginPath(); g.arc(b.x + 19 + i * 12, Y + 83, 3.6, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    if (reply >= 0) { const q = ease((t - reply) / .4); bubble(g, b.x, Y + 66 + 14 * (1 - q), b.w, 'hey. I was typing too', false, q, 19); } }
+}, { back: '#2d2a48' });
+credit(); const go = button('Let them all rise', () => { if (rise < 0) { up(); setTimeout(() => send(), 4800); setTimeout(answer, 8200); } else again(); }); onTap(S.cv, () => { if (rise < 0 && !job) { while (text) del(); draft(); } });
+addEventListener('keydown', e => { if (rise >= 0 || e.ctrlKey || e.metaKey) return; if (e.key === 'Backspace') { job = null; del(); e.preventDefault(); } else if (e.key.length === 1 && text.length < 32 && document.activeElement?.tagName !== 'BUTTON') { job = null; put(e.key); } });
+S.start(); again(); window.site = { draft, send, answer, up, again };
+</script></body></html>
